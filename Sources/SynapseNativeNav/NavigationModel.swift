@@ -10,7 +10,7 @@ final class NavigationModel: ShellSink {
     let tabs: [SNNTab]
     var selection: String {
         didSet {
-            if selection != oldValue { host.tabSelected(selection) }
+            if selection != oldValue && !suppressSelectionReport { host.tabSelected(selection) }
         }
     }
     var paths: [String: [RouteEntry]]
@@ -19,6 +19,7 @@ final class NavigationModel: ShellSink {
 
     private let host: any SNNHost
     private let actionIds: Set<String>
+    private var suppressSelectionReport = false
 
     init(host: any SNNHost, items: [SNNTabItem]) {
         let tabs = items.compactMap { $0 as? SNNTab }
@@ -61,6 +62,8 @@ final class NavigationModel: ShellSink {
 
     func tabSelectionRequested(tabId: String) {
         if selection != tabId {
+            suppressSelectionReport = true
+            defer { suppressSelectionReport = false }
             selection = tabId
         }
     }

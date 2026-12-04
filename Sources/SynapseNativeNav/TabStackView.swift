@@ -9,58 +9,23 @@ struct TabStackView: View {
 
     var body: some View {
         NavigationStack(path: pathBinding) {
-            hostedScreen(tab.root, isRoot: true)
-                .navigationDestination(for: RouteEntry.self) { route in
-                    hostedScreen(route.entry, isRoot: false)
-                }
-        }
-    }
-
-    private func hostedScreen(_ entry: any SNNEntry, isRoot: Bool) -> some View {
-        let chrome = model.chromes[entry.uid]
-        let title: String = chrome?.title ?? (isRoot ? tab.title : "")
-        let subtitle: String = chrome?.subtitle ?? ""
-        let barVisibility: Visibility = entry.isFullScreen || (isRoot && chrome == nil) ? .hidden : .automatic
-
-        return insetReportingScreen(entry)
-            .navigationTitle(title)
-            .navigationSubtitle(subtitle)
-            .toolbarTitleDisplayMode(titleDisplayMode(chrome, isRoot: isRoot))
-            .toolbar(barVisibility, for: .navigationBar)
-            .toolbar(entry.isFullScreen ? .hidden : .automatic, for: .tabBar)
-            .navigationBarBackButtonHidden(entry.isFullScreen || hidesSystemBack(chrome))
-            .toolbar {
-                ChromeToolbar(chrome: chrome, entry: entry)
+            HostedScreenView(
+                entry: tab.root,
+                chrome: model.chromes[tab.root.uid],
+                fallbackTitle: tab.title,
+                isRoot: true,
+                isTabbed: true
+            )
+            .navigationDestination(for: RouteEntry.self) { route in
+                HostedScreenView(
+                    entry: route.entry,
+                    chrome: model.chromes[route.entry.uid],
+                    fallbackTitle: "",
+                    isRoot: false,
+                    isTabbed: true
+                )
             }
-    }
-
-    private func titleDisplayMode(_ chrome: SNNChrome?, isRoot: Bool) -> ToolbarTitleDisplayMode {
-        if chrome?.titleDisplay == .large { return .large }
-        return isRoot ? .automatic : .inline
-    }
-
-    private func hidesSystemBack(_ chrome: SNNChrome?) -> Bool {
-        guard let chrome else { return false }
-        return chrome.leading != .back
-    }
-
-    // The proxy reports how far the native bars overlap the screen, and leaves the keyboard to Compose.
-    private func insetReportingScreen(_ entry: any SNNEntry) -> some View {
-        GeometryReader { proxy in
-            ComposeScreenView(viewController: entry.viewController())
-                .ignoresSafeArea()
-                .onAppear { report(proxy.safeAreaInsets, for: entry) }
-                .onChange(of: proxy.safeAreaInsets) { _, insets in
-                    report(insets, for: entry)
-                }
         }
-        .ignoresSafeArea(.keyboard)
-        // SwiftUI reuses a destination at the same depth, which would keep showing the screen this one replaced.
-        .id(entry.uid)
-    }
-
-    private func report(_ insets: EdgeInsets, for entry: any SNNEntry) {
-        entry.setContentInsets(top: insets.top, bottom: insets.bottom)
     }
 
     private var pathBinding: Binding<[RouteEntry]> {

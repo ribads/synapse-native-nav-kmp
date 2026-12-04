@@ -13,15 +13,51 @@ struct ChromeToolbar: ToolbarContent {
             ToolbarItem(placement: .topBarLeading) {
                 Button(role: .close) { entry.performLeadingAction() }
             }
-        }
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            ForEach(actions { $0.role != .confirm }, id: \.identifier) { action in
-                ChromeActionView(action: action, entry: entry)
+        } else if chrome?.leading == .guardedBack {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    entry.performLeadingAction()
+                } label: {
+                    Label("Back", systemImage: "chevron.backward")
+                }
             }
         }
-        ToolbarItemGroup(placement: .confirmationAction) {
-            ForEach(actions { $0.role == .confirm }, id: \.identifier) { action in
-                ChromeActionView(action: action, entry: entry)
+
+        if let segments = chrome?.segments, segments.count >= 2 {
+            let clampedSelection = min(max(chrome?.selectedSegmentIndex ?? 0, 0), segments.count - 1)
+            ToolbarItem(placement: .principal) {
+                Picker("", selection: Binding(
+                    get: { clampedSelection },
+                    set: { newIndex in
+                        guard newIndex != clampedSelection else { return }
+                        entry.performSegmentSelected(newIndex)
+                    }
+                )) {
+                    ForEach(Array(segments.enumerated()), id: \.offset) { index, label in
+                        Text(label).tag(index)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+        }
+
+        let standardActions = actions { $0.role != .confirm }
+        if !standardActions.isEmpty {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                ForEach(standardActions, id: \.identifier) { action in
+                    ChromeActionView(action: action, entry: entry)
+                }
+            }
+        }
+
+        let confirmActions = actions { $0.role == .confirm }
+        if !confirmActions.isEmpty {
+            ToolbarItemGroup(placement: .confirmationAction) {
+                ForEach(confirmActions, id: \.identifier) { action in
+                    ChromeActionView(action: action, entry: entry)
+                }
             }
         }
     }
@@ -37,25 +73,28 @@ private struct ChromeActionView: View {
     let entry: any SNNEntry
 
     var body: some View {
-        if let items = action.menuItems {
+        if action.isLoading {
+            ProgressView()
+                .accessibilityLabel(Text(action.title))
+        } else if let items = action.menuItems {
             Menu {
                 ForEach(items, id: \.identifier) { item in
                     Button(role: buttonRole(item.role)) {
                         entry.performAction(item.identifier)
                     } label: {
-                        ChromeLabel(title: item.title, sfSymbol: item.sfSymbol, image: item.image)
+                        ChromeLabel(title: item.title, sfSymbol: item.sfSymbol, image: item.image, badged: false)
                     }
                     .disabled(!item.enabled)
                 }
             } label: {
-                ChromeLabel(title: action.title, sfSymbol: action.sfSymbol, image: action.image)
+                ChromeLabel(title: action.title, sfSymbol: action.sfSymbol, image: action.image, badged: false)
             }
             .disabled(!action.enabled)
         } else {
             Button(role: buttonRole(action.role)) {
                 entry.performAction(action.identifier)
             } label: {
-                ChromeLabel(title: action.title, sfSymbol: action.sfSymbol, image: action.image)
+                ChromeLabel(title: action.title, sfSymbol: action.sfSymbol, image: action.image, badged: action.badged)
             }
             .disabled(!action.enabled)
         }
@@ -77,14 +116,37 @@ private struct ChromeLabel: View {
     let title: String
     let sfSymbol: String?
     let image: UIImage?
+    let badged: Bool
 
     var body: some View {
         if let sfSymbol {
-            Label(title, systemImage: sfSymbol)
+            Label {
+                Text(title)
+            } icon: {
+                iconWithBadge(Image(systemName: sfSymbol))
+            }
         } else if let image {
-            Label { Text(title) } icon: { Image(uiImage: image).renderingMode(.template) }
+            Label {
+                Text(title)
+            } icon: {
+                iconWithBadge(Image(uiImage: image).renderingMode(.template))
+            }
         } else {
             Text(title)
+        }
+    }
+
+    @ViewBuilder
+    private func iconWithBadge<IconView: View>(_ icon: IconView) -> some View {
+        if badged {
+            icon.overlay(alignment: .topTrailing) {
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 8, height: 8)
+                    .offset(x: 3, y: -3)
+            }
+        } else {
+            icon
         }
     }
 }

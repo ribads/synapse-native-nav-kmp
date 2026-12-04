@@ -7,16 +7,29 @@ struct NativeShellView: View {
     var body: some View {
         TabView(selection: Binding(get: { model.selection }, set: { model.choose($0) })) {
             ForEach(model.items, id: \.identifier) { item in
-                Tab(value: item.identifier) {
-                    tabContent(item)
-                } label: {
-                    Label {
-                        Text(item.title)
-                    } icon: {
-                        tabIcon(item)
+                if let tab = item as? SNNTab, tab.isSearch {
+                    Tab(value: item.identifier, role: .search) {
+                        tabContent(item)
+                    } label: {
+                        Label {
+                            Text(item.title)
+                        } icon: {
+                            tabIcon(item)
+                        }
                     }
+                    .badge(model.tabBadges[item.identifier].map(Text.init))
+                } else {
+                    Tab(value: item.identifier) {
+                        tabContent(item)
+                    } label: {
+                        Label {
+                            Text(item.title)
+                        } icon: {
+                            tabIcon(item)
+                        }
+                    }
+                    .badge(model.tabBadges[item.identifier].map(Text.init))
                 }
-                .badge(model.tabBadges[item.identifier].map(Text.init))
             }
         }
         .tabBarMinimizeBehavior(.automatic)

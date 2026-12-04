@@ -22,12 +22,14 @@ final class ObjectiveCContractTests: XCTestCase {
 
     func testClassesKeepTheirObjectiveCNames() {
         XCTAssertEqual(NSStringFromClass(SNNShell.self), "SNNShell")
+        XCTAssertEqual(NSStringFromClass(SNNStackShell.self), "SNNStackShell")
         XCTAssertEqual(NSStringFromClass(SNNTabItem.self), "SNNTabItem")
         XCTAssertEqual(NSStringFromClass(SNNTab.self), "SNNTab")
         XCTAssertEqual(NSStringFromClass(SNNTabAction.self), "SNNTabAction")
         XCTAssertEqual(NSStringFromClass(SNNChrome.self), "SNNChrome")
         XCTAssertEqual(NSStringFromClass(SNNChromeAction.self), "SNNChromeAction")
         XCTAssertEqual(NSStringFromClass(SNNChromeMenuItem.self), "SNNChromeMenuItem")
+        XCTAssertEqual(NSStringFromClass(SNNChromeSearch.self), "SNNChromeSearch")
     }
 
     func testTabsAndActionsAreTabItems() {
@@ -45,22 +47,45 @@ final class ObjectiveCContractTests: XCTestCase {
             "setBadge:forTab:",
             "setChrome:forEntryUid:",
         ])
+        XCTAssertNotNil(class_getClassMethod(SNNStackShell.self, NSSelectorFromString("isSupported")))
+        assertInstances(of: SNNStackShell.self, respondTo: [
+            "initWithRoot:",
+            "makeViewControllerWithHost:",
+            "setRoot:path:",
+            "setChrome:forEntryUid:",
+        ])
     }
 
     func testValueObjectsKeepTheirInitializers() {
-        assertInstances(of: SNNTab.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:root:"])
+        assertInstances(of: SNNTab.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:isSearch:root:"])
         assertInstances(of: SNNTabAction.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:"])
-        assertInstances(of: SNNChrome.self, respondTo: ["initWithTitle:subtitle:titleDisplay:leading:actions:"])
-        assertInstances(of: SNNChromeAction.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:role:enabled:menuItems:"])
+        assertInstances(of: SNNChromeSearch.self, respondTo: ["initWithQuery:prompt:active:"])
+        assertInstances(of: SNNChrome.self, respondTo: [
+            "initWithTitle:subtitle:titleDisplay:leading:actions:segments:selectedSegmentIndex:search:",
+        ])
+        assertInstances(of: SNNChromeAction.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:role:enabled:badged:isLoading:menuItems:"])
         assertInstances(of: SNNChromeMenuItem.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:role:enabled:"])
     }
 
     func testProtocolsKeepTheirRequirements() {
         assertRequired(
-            ["uid", "isFullScreen", "viewController", "setContentInsetsTop:bottom:", "performAction:", "performLeadingAction"],
+            [
+                "uid",
+                "isFullScreen",
+                "hidesTabBar",
+                "viewController",
+                "setContentInsetsTop:bottom:",
+                "performAction:",
+                "performLeadingAction",
+                "performSegmentSelected:",
+                "performSearchQueryChanged:",
+                "performSearchSubmitted",
+                "performSearchActiveChanged:",
+            ],
             in: SNNEntry.self
         )
         assertRequired(["nativeStackChangedForTab:entries:", "tabSelected:", "tabActionSelected:"], in: SNNHost.self)
+        assertRequired(["nativeStackChanged:"], in: SNNStackHost.self)
     }
 
     func testEnumsKeepTheirRawValues() {
@@ -69,6 +94,7 @@ final class ObjectiveCContractTests: XCTestCase {
         XCTAssertEqual(SNNChromeLeading.back.rawValue, 0)
         XCTAssertEqual(SNNChromeLeading.close.rawValue, 1)
         XCTAssertEqual(SNNChromeLeading.hidden.rawValue, 2)
+        XCTAssertEqual(SNNChromeLeading.guardedBack.rawValue, 3)
         XCTAssertEqual(SNNChromeRole.standard.rawValue, 0)
         XCTAssertEqual(SNNChromeRole.confirm.rawValue, 1)
         XCTAssertEqual(SNNChromeRole.destructive.rawValue, 2)

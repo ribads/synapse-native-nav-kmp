@@ -1,6 +1,6 @@
 # SynapseNativeNav
 
-The iOS 26 Liquid Glass navigation shell for [Synapse](https://ribads.com), a set of Kotlin Multiplatform libraries for Android and iOS. It's a native `TabView` with one `NavigationStack` per tab: SwiftUI draws the tabs and navigation bars, and Compose draws every screen.
+The iOS 26 Liquid Glass navigation shell for [Synapse](https://ribads.com), a set of Kotlin Multiplatform libraries for Android and iOS. It provides both a tabbed shell (`TabView` with one `NavigationStack` per tab) and a single-stack shell (`NavigationStack` without a tab bar): SwiftUI draws the tabs, navigation bars and search fields, and Compose draws every screen.
 
 You don't call this package from Swift. Synapse drives it from Kotlin, so your app adds the package and writes no shell code.
 
@@ -21,10 +21,10 @@ In Xcode, choose **File > Add Package Dependencies**, add the URL below, and lin
 https://github.com/ribads/synapse-native-nav-kmp
 ```
 
-Use the dependency rule **Up to Next Minor Version** from `0.1.0`. In a `Package.swift`:
+Use the dependency rule **Up to Next Minor Version** from `0.2.0`. In a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/ribads/synapse-native-nav-kmp", .upToNextMinor(from: "0.1.0"))
+.package(url: "https://github.com/ribads/synapse-native-nav-kmp", .upToNextMinor(from: "0.2.0"))
 ```
 
 ## Use it
@@ -45,11 +45,13 @@ The package knows nothing about Kotlin. A versioned package can't depend on the 
 
 | Type | Role |
 | --- | --- |
-| `SNNShell` | Builds the root view controller and receives paths, tab selection, badges and chrome from the host. |
-| `SNNHost` | Implemented by the host. Told what the user does natively: pops, by the back chevron and swipe-back, choosing a tab, and choosing a tab bar action. |
-| `SNNEntry` | Implemented by the host. One screen: its view controller, whether it fills the display with no bars, and the taps and insets it receives. |
-| `SNNTabItem` | One item of the tab bar: an `SNNTab`, which has a stack of its own, or an `SNNTabAction`, which reports the choice and leaves the selected tab selected. |
-| `SNNChrome`, `SNNChromeAction`, `SNNChromeMenuItem` | Value objects describing each screen's navigation bar. |
+| `SNNShell` | Builds the tabbed shell's root view controller and receives paths, tab selection, badges and chrome from the host. |
+| `SNNStackShell` | Builds a single-stack shell's root view controller (no tab bar) and receives root/path updates and chrome from the host. |
+| `SNNHost` | Implemented by the host. Told what the user does natively in a tabbed shell: pops, choosing a tab, and choosing a tab bar action. |
+| `SNNStackHost` | Implemented by the host. Told about user-initiated pops in a single-stack shell. |
+| `SNNEntry` | Implemented by the host. One screen: its view controller, full-screen and tab-bar visibility flags, insets, and toolbar/segment/search events. |
+| `SNNTabItem` | One item of the tab bar: an `SNNTab` (optionally marked as a search tab) with a stack of its own, or an `SNNTabAction`, which reports the choice and leaves the selected tab selected. |
+| `SNNChrome`, `SNNChromeAction`, `SNNChromeMenuItem`, `SNNChromeSearch` | Value objects describing each screen's navigation bar and optional search field. |
 
 The host owns each tab's path and publishes it whole. SwiftUI assigns it to the `NavigationStack` and reports its own pops back, so the two stay in step.
 

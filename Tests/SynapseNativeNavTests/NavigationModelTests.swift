@@ -6,6 +6,7 @@ import XCTest
 private final class FakeEntry: NSObject, SNNEntry {
     let uid: Int64
     let isFullScreen = false
+    let hidesTabBar = false
 
     init(uid: Int64) {
         self.uid = uid
@@ -15,6 +16,10 @@ private final class FakeEntry: NSObject, SNNEntry {
     func setContentInsets(top: Double, bottom: Double) {}
     func performAction(_ actionId: String) {}
     func performLeadingAction() {}
+    func performSegmentSelected(_ index: Int) {}
+    func performSearchQueryChanged(_ query: String) {}
+    func performSearchSubmitted() {}
+    func performSearchActiveChanged(_ active: Bool) {}
 }
 
 @MainActor
@@ -41,10 +46,26 @@ private final class FakeHost: NSObject, SNNHost {
 final class NavigationModelTests: XCTestCase {
 
     private let host = FakeHost()
-    private let chrome = SNNChrome(title: "Title", subtitle: nil, titleDisplay: .inline, leading: .back, actions: [])
+    private let chrome = SNNChrome(
+        title: "Title",
+        subtitle: nil,
+        titleDisplay: .inline,
+        leading: .back,
+        actions: [],
+        segments: nil,
+        selectedSegmentIndex: 0,
+        search: nil
+    )
 
     private func tab(_ identifier: String, rootUid: Int64) -> SNNTab {
-        SNNTab(identifier: identifier, title: identifier, sfSymbol: nil, image: nil, root: FakeEntry(uid: rootUid))
+        SNNTab(
+            identifier: identifier,
+            title: identifier,
+            sfSymbol: nil,
+            image: nil,
+            isSearch: false,
+            root: FakeEntry(uid: rootUid)
+        )
     }
 
     private func action(_ identifier: String) -> SNNTabAction {
@@ -144,12 +165,13 @@ final class NavigationModelTests: XCTestCase {
         XCTAssertNotNil(model.chromes[1])
     }
 
-    func testSelectionFollowsTheHost() {
+    func testSelectionFollowsTheHostWithoutEchoingBack() {
         let model = model()
 
         model.tabSelectionRequested(tabId: "memos")
 
         XCTAssertEqual(model.selection, "memos")
+        XCTAssertEqual(host.selected, [])
     }
 
     func testABadgeIsSetAndCleared() {
