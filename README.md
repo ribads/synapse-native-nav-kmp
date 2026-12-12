@@ -45,12 +45,12 @@ The package knows nothing about Kotlin. A versioned package can't depend on the 
 
 | Type | Role |
 | --- | --- |
-| `SNNShell` | Builds the tabbed shell's root view controller and receives paths, tab selection, badges and chrome from the host. |
+| `SNNShell` | Builds the tabbed shell's root view controller and receives paths, modal stack state, tab selection, badges, action states and chrome from the host. |
 | `SNNStackShell` | Builds a single-stack shell's root view controller (no tab bar) and receives root/path updates and chrome from the host. |
-| `SNNHost` | Implemented by the host. Told what the user does natively in a tabbed shell: pops, choosing a tab, and choosing a tab bar action. |
+| `SNNHost` | Implemented by the host. Told what the user does natively in a tabbed shell: pops, modal dismissal, choosing a tab, and choosing a tab bar action. |
 | `SNNStackHost` | Implemented by the host. Told about user-initiated pops in a single-stack shell. |
 | `SNNEntry` | Implemented by the host. One screen: its view controller, full-screen and tab-bar visibility flags, insets, and toolbar/segment/search events. |
-| `SNNTabItem` | One item of the tab bar: an `SNNTab` (optionally marked as a search tab) with a stack of its own, or an `SNNTabAction`, which reports the choice and leaves the selected tab selected. |
+| `SNNTabItem` | One item of the tab bar: an `SNNTab` (optionally marked as a search tab) with a stack of its own, or an `SNNTabAction` (inline or detached, standard or prominent), which reports the choice without ever switching tab selection. |
 | `SNNChrome`, `SNNChromeAction`, `SNNChromeMenuItem`, `SNNChromeSearch` | Value objects describing each screen's navigation bar and optional search field. |
 
 The host owns each tab's path and publishes it whole. SwiftUI assigns it to the `NavigationStack` and reports its own pops back, so the two stay in step.

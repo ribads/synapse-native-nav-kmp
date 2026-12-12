@@ -9,17 +9,19 @@ struct HostedScreenView: View {
     let fallbackTitle: String
     let isRoot: Bool
     let isTabbed: Bool
+    var isModal: Bool = false
 
     var body: some View {
         let hasSegments = (chrome?.segments?.count ?? 0) >= 2
         let title: String = chrome?.title ?? (isRoot ? fallbackTitle : "")
         let subtitle: String = hasSegments ? "" : (chrome?.subtitle ?? "")
         let barVisibility: Visibility = entry.isFullScreen || (isRoot && chrome == nil) ? .hidden : .automatic
+        let effectiveChrome = resolvedChrome
 
         // Keep `searchable` on a sibling anchor so chrome arriving after first frame never rebuilds ComposeScreenView.
         ZStack {
             insetReportingScreen
-            if let search = chrome?.search {
+            if let search = effectiveChrome?.search {
                 ChromeSearchAnchor(search: search, entry: entry)
                     .id(entry.uid)
             }
@@ -29,10 +31,25 @@ struct HostedScreenView: View {
         .toolbarTitleDisplayMode(titleDisplayMode)
         .toolbar(barVisibility, for: .navigationBar)
         .modifier(TabBarVisibilityModifier(isTabbed: isTabbed, hidden: entry.isFullScreen || entry.hidesTabBar))
-        .navigationBarBackButtonHidden(entry.isFullScreen || hidesSystemBack)
+        .navigationBarBackButtonHidden(entry.isFullScreen || hidesSystemBack(for: effectiveChrome))
         .toolbar {
-            ChromeToolbar(chrome: chrome, entry: entry)
+            ChromeToolbar(chrome: effectiveChrome, entry: entry)
         }
+    }
+
+    // A modal root has no ancestor on its NavigationStack, so a screen-handled Back affordance renders as Close.
+    private var resolvedChrome: SNNChrome? {
+        guard let chrome, isModal, isRoot, chrome.leading == .back else { return chrome }
+        return SNNChrome(
+            title: chrome.title,
+            subtitle: chrome.subtitle,
+            titleDisplay: chrome.titleDisplay,
+            leading: .close,
+            actions: chrome.actions,
+            segments: chrome.segments,
+            selectedSegmentIndex: chrome.selectedSegmentIndex,
+            search: chrome.search
+        )
     }
 
     // A screen that declares chrome gets the display it declared: `.automatic` would make a root's title large.
@@ -42,7 +59,7 @@ struct HostedScreenView: View {
         return chrome.titleDisplay == .large ? .large : .inline
     }
 
-    private var hidesSystemBack: Bool {
+    private func hidesSystemBack(for chrome: SNNChrome?) -> Bool {
         guard let chrome else { return false }
         return chrome.leading != .back
     }
@@ -63,7 +80,12 @@ struct HostedScreenView: View {
     }
 
     private func report(_ insets: EdgeInsets) {
-        entry.setContentInsets(top: insets.top, bottom: insets.bottom)
+        entry.setContentInsets(
+            top: insets.top,
+            leading: insets.leading,
+            bottom: insets.bottom,
+            trailing: insets.trailing
+        )
     }
 }
 

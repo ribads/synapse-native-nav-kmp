@@ -24,13 +24,16 @@ private final class SearchTestEntry: NSObject, SNNEntry {
     let isFullScreen = false
     let hidesTabBar = false
     let controller = LifecycleTrackingViewController()
+    var lastInsets: (top: Double, leading: Double, bottom: Double, trailing: Double)?
 
     init(uid: Int64) {
         self.uid = uid
     }
 
     func viewController() -> UIViewController { controller }
-    func setContentInsets(top: Double, bottom: Double) {}
+    func setContentInsets(top: Double, leading: Double, bottom: Double, trailing: Double) {
+        lastInsets = (top, leading, bottom, trailing)
+    }
     func performAction(_ actionId: String) {}
     func performLeadingAction() {}
     func performSegmentSelected(_ index: Int) {}
@@ -148,6 +151,36 @@ final class ChromeSearchTests: XCTestCase {
 
         XCTAssertEqual(root.controller.moveToParentCalls, 1)
         XCTAssertEqual(root.controller.moveToNilParentCalls, 0)
+
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    func testHostedScreenConfiguresSoftTopScrollEdgeAndReportsHorizontalSafeAreas() {
+        let root = SearchTestEntry(uid: 1)
+        let proxyScroll = UIScrollView()
+        let auxiliaryScroll = UIScrollView()
+        root.controller.view.addSubview(auxiliaryScroll)
+        root.controller.view.addSubview(proxyScroll)
+        root.controller.setContentScrollView(proxyScroll, for: .top)
+
+        let host = SearchTestHost()
+        let shell = SNNStackShell(root: root)
+        let rootVC = shell.makeViewController(host: host)
+        rootVC.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 84)
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 466, height: 678))
+        window.rootViewController = rootVC
+        window.makeKeyAndVisible()
+        pumpMainRunLoop()
+
+        XCTAssertEqual(proxyScroll.topEdgeEffect.style, .soft)
+        XCTAssertTrue(proxyScroll.leftEdgeEffect.isHidden)
+        XCTAssertTrue(proxyScroll.rightEdgeEffect.isHidden)
+        XCTAssertTrue(proxyScroll.bottomEdgeEffect.isHidden)
+        XCTAssertTrue(auxiliaryScroll.topEdgeEffect.isHidden)
+        XCTAssertEqual(root.lastInsets?.leading, 16)
+        XCTAssertEqual(root.lastInsets?.trailing, 84)
 
         window.isHidden = true
         window.rootViewController = nil

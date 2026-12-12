@@ -15,9 +15,9 @@ public protocol SNNEntry: NSObjectProtocol {
     /// The same instance on every call, so SwiftUI re-evaluation never rebuilds the screen.
     func viewController() -> UIViewController
 
-    /// How far the native bars overlap the screen, in points.
-    @objc(setContentInsetsTop:bottom:)
-    func setContentInsets(top: Double, bottom: Double)
+    /// How far the native bars and system rails overlap the screen on each edge, in points.
+    @objc(setContentInsetsTop:leading:bottom:trailing:)
+    func setContentInsets(top: Double, leading: Double, bottom: Double, trailing: Double)
 
     @objc(performAction:)
     func performAction(_ actionId: String)
@@ -36,8 +36,8 @@ public protocol SNNEntry: NSObjectProtocol {
     func performSearchActiveChanged(_ active: Bool)
 }
 
-/// Told about what the user does natively: pops, by the back chevron and swipe-back, choosing a tab, and choosing a
-/// tab bar action.
+/// Told about what the user does natively: pops (on a tab or presented modal), choosing a tab, choosing a
+/// tab bar action, and dismissing a presented modal stack.
 @objc(SNNHost)
 @MainActor
 public protocol SNNHost: NSObjectProtocol {
@@ -49,6 +49,12 @@ public protocol SNNHost: NSObjectProtocol {
 
     @objc(tabActionSelected:)
     func tabActionSelected(_ actionId: String)
+
+    @objc(nativeModalStackChanged:)
+    func nativeModalStackChanged(_ entries: [any SNNEntry])
+
+    @objc(nativeModalDismissed)
+    func nativeModalDismissed()
 }
 
 /// Told about user-initiated pops in a single-stack native shell.

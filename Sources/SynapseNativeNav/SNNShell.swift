@@ -6,11 +6,14 @@ protocol ShellSink: AnyObject {
     func pathChanged(tabId: String, entries: [any SNNEntry])
     func tabSelectionRequested(tabId: String)
     func tabBadgeChanged(tabId: String, badge: String?)
+    func actionStateChanged(actionId: String, enabled: Bool, isLoading: Bool)
+    func modalChanged(root: (any SNNEntry)?, entries: [any SNNEntry])
     func chromeChanged(entryUid: Int64, chrome: SNNChrome?)
 }
 
-/// The iOS 26 Liquid Glass shell: a native `TabView` with one `NavigationStack` per tab. The system renders all
-/// the chrome; each screen's content comes from its `SNNEntry`.
+/// The iOS 26 Liquid Glass shell: a native `TabView` with one `NavigationStack` per tab and an optional modal
+/// `NavigationStack` presented above the tabs. The system renders all the chrome; each screen's content comes from
+/// its `SNNEntry`.
 @objc(SNNShell)
 @MainActor
 public final class SNNShell: NSObject {
@@ -54,6 +57,17 @@ public final class SNNShell: NSObject {
     @objc(setBadge:forTab:)
     public func setBadge(_ badge: String?, forTab tabId: String) {
         sink?.tabBadgeChanged(tabId: tabId, badge: badge)
+    }
+
+    @objc(setActionEnabled:isLoading:forAction:)
+    public func setActionState(enabled: Bool, isLoading: Bool, forAction actionId: String) {
+        sink?.actionStateChanged(actionId: actionId, enabled: enabled, isLoading: isLoading)
+    }
+
+    /// Presents, updates, or dismisses (`root == nil`) a modal `NavigationStack` above the tab bar.
+    @objc(setModalRoot:path:)
+    public func setModal(root: (any SNNEntry)?, path entries: [any SNNEntry]) {
+        sink?.modalChanged(root: root, entries: entries)
     }
 
     @objc(setChrome:forEntryUid:)

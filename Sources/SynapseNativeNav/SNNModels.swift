@@ -2,28 +2,44 @@ import UIKit
 
 @objc(SNNChromeTitleDisplay)
 public enum SNNChromeTitleDisplay: Int, Sendable {
-    case inline
-    case large
+    case inline = 0
+    case large = 1
 }
 
 /// What the shell renders at the bar's leading edge.
 @objc(SNNChromeLeading)
 public enum SNNChromeLeading: Int, Sendable {
     /// The system back affordance, shown and handled by the navigation stack.
-    case back
+    case back = 0
     /// A close button in place of the back affordance.
-    case close
+    case close = 1
     /// Nothing: the back affordance is hidden as well.
-    case hidden
+    case hidden = 2
     /// A back button that suppresses system pop and swipe-back so the host can intercept it.
-    case guardedBack
+    case guardedBack = 3
 }
 
 @objc(SNNChromeRole)
 public enum SNNChromeRole: Int, Sendable {
-    case standard
-    case confirm
-    case destructive
+    case standard = 0
+    case confirm = 1
+    case destructive = 2
+}
+
+/// Where a tab bar action sits in the iOS 26 Liquid Glass bottom chrome.
+@objc(SNNTabActionPlacement)
+public enum SNNTabActionPlacement: Int, Sendable {
+    /// Inside the tab bar capsule at its declared display position, without ever taking tab selection.
+    case inline = 0
+    /// Detached into its own circular Liquid Glass action orb alongside the tab bar capsule.
+    case detached = 1
+}
+
+/// Visual prominence of a tab bar action.
+@objc(SNNTabActionRole)
+public enum SNNTabActionRole: Int, Sendable {
+    case standard = 0
+    case prominent = 1
 }
 
 /// One item of the tab bar: a tab with a stack of its own, or an action.
@@ -34,8 +50,8 @@ public class SNNTabItem: NSObject {
     let sfSymbol: String?
     let image: UIImage?
 
-    init(identifier: String, title: String, sfSymbol: String?, image: UIImage?) {
-        self.identifier = identifier
+    fileprivate init(itemIdentifier: String, title: String, sfSymbol: String?, image: UIImage?) {
+        self.identifier = itemIdentifier
         self.title = title
         self.sfSymbol = sfSymbol
         self.image = image
@@ -59,17 +75,40 @@ public final class SNNTab: SNNTabItem {
     ) {
         self.isSearch = isSearch
         self.root = root
-        super.init(identifier: identifier, title: title, sfSymbol: sfSymbol, image: image)
+        super.init(itemIdentifier: identifier, title: title, sfSymbol: sfSymbol, image: image)
     }
 }
 
 /// A tab bar item with no tab of its own: choosing it is reported to the host, and the selected tab stays selected.
 @objc(SNNTabAction)
 public final class SNNTabAction: SNNTabItem {
+    let placement: SNNTabActionPlacement
+    let role: SNNTabActionRole
+
+    @objc(initWithIdentifier:title:sfSymbol:image:placement:role:)
+    public init(
+        identifier: String,
+        title: String,
+        sfSymbol: String?,
+        image: UIImage?,
+        placement: SNNTabActionPlacement,
+        role: SNNTabActionRole
+    ) {
+        self.placement = placement
+        self.role = role
+        super.init(itemIdentifier: identifier, title: title, sfSymbol: sfSymbol, image: image)
+    }
 
     @objc(initWithIdentifier:title:sfSymbol:image:)
-    override public init(identifier: String, title: String, sfSymbol: String?, image: UIImage?) {
-        super.init(identifier: identifier, title: title, sfSymbol: sfSymbol, image: image)
+    public convenience init(identifier: String, title: String, sfSymbol: String?, image: UIImage?) {
+        self.init(
+            identifier: identifier,
+            title: title,
+            sfSymbol: sfSymbol,
+            image: image,
+            placement: .inline,
+            role: .standard
+        )
     }
 }
 

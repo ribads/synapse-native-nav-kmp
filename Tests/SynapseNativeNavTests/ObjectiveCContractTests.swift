@@ -45,6 +45,8 @@ final class ObjectiveCContractTests: XCTestCase {
             "setPath:forTab:",
             "selectTab:",
             "setBadge:forTab:",
+            "setActionEnabled:isLoading:forAction:",
+            "setModalRoot:path:",
             "setChrome:forEntryUid:",
         ])
         XCTAssertNotNil(class_getClassMethod(SNNStackShell.self, NSSelectorFromString("isSupported")))
@@ -58,7 +60,10 @@ final class ObjectiveCContractTests: XCTestCase {
 
     func testValueObjectsKeepTheirInitializers() {
         assertInstances(of: SNNTab.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:isSearch:root:"])
-        assertInstances(of: SNNTabAction.self, respondTo: ["initWithIdentifier:title:sfSymbol:image:"])
+        assertInstances(of: SNNTabAction.self, respondTo: [
+            "initWithIdentifier:title:sfSymbol:image:",
+            "initWithIdentifier:title:sfSymbol:image:placement:role:",
+        ])
         assertInstances(of: SNNChromeSearch.self, respondTo: ["initWithQuery:prompt:active:"])
         assertInstances(of: SNNChrome.self, respondTo: [
             "initWithTitle:subtitle:titleDisplay:leading:actions:segments:selectedSegmentIndex:search:",
@@ -74,7 +79,7 @@ final class ObjectiveCContractTests: XCTestCase {
                 "isFullScreen",
                 "hidesTabBar",
                 "viewController",
-                "setContentInsetsTop:bottom:",
+                "setContentInsetsTop:leading:bottom:trailing:",
                 "performAction:",
                 "performLeadingAction",
                 "performSegmentSelected:",
@@ -84,7 +89,16 @@ final class ObjectiveCContractTests: XCTestCase {
             ],
             in: SNNEntry.self
         )
-        assertRequired(["nativeStackChangedForTab:entries:", "tabSelected:", "tabActionSelected:"], in: SNNHost.self)
+        assertRequired(
+            [
+                "nativeStackChangedForTab:entries:",
+                "tabSelected:",
+                "tabActionSelected:",
+                "nativeModalStackChanged:",
+                "nativeModalDismissed",
+            ],
+            in: SNNHost.self
+        )
         assertRequired(["nativeStackChanged:"], in: SNNStackHost.self)
     }
 
@@ -98,5 +112,9 @@ final class ObjectiveCContractTests: XCTestCase {
         XCTAssertEqual(SNNChromeRole.standard.rawValue, 0)
         XCTAssertEqual(SNNChromeRole.confirm.rawValue, 1)
         XCTAssertEqual(SNNChromeRole.destructive.rawValue, 2)
+        XCTAssertEqual(SNNTabActionPlacement.inline.rawValue, 0)
+        XCTAssertEqual(SNNTabActionPlacement.detached.rawValue, 1)
+        XCTAssertEqual(SNNTabActionRole.standard.rawValue, 0)
+        XCTAssertEqual(SNNTabActionRole.prominent.rawValue, 1)
     }
 }

@@ -13,7 +13,7 @@ private final class StackFakeEntry: NSObject, SNNEntry {
     }
 
     func viewController() -> UIViewController { UIViewController() }
-    func setContentInsets(top: Double, bottom: Double) {}
+    func setContentInsets(top: Double, leading: Double, bottom: Double, trailing: Double) {}
     func performAction(_ actionId: String) {}
     func performLeadingAction() {}
     func performSegmentSelected(_ index: Int) {}
