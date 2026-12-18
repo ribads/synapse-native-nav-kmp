@@ -28,6 +28,8 @@ struct NativeShellView: View {
                 }
             }
             .tabBarMinimizeBehavior(.automatic)
+            // An action in the search slot is only laid out as a detached orb while search activates on selection.
+            .tabViewSearchActivation(model.auxiliaryTabItem is SNNTabAction ? .searchTabSelection : .automatic)
             .background(
                 TabBarControllerBridge(
                     model: model,

@@ -27,7 +27,7 @@ struct ModalStackView: View {
                     )
                 }
             }
-            .background(ModalTintBridge(tintColor: model.inheritedTintColor))
+            .tint(model.inheritedTintColor.map(Color.init(uiColor:)))
         }
     }
 
@@ -38,31 +38,5 @@ struct ModalStackView: View {
                 model.applyNativeModalPathChange(newPath)
             }
         )
-    }
-}
-
-/// Applies the shell container's UIKit `tintColor` to the modal presentation hierarchy, since UIKit mounts
-/// presented controllers directly under the window rather than beneath the presenting container view.
-@available(iOS 26.0, *)
-private struct ModalTintBridge: UIViewControllerRepresentable {
-    let tintColor: UIColor?
-
-    func makeUIViewController(context: Context) -> UIViewController {
-        let controller = UIViewController()
-        controller.view.isUserInteractionEnabled = false
-        controller.view.backgroundColor = .clear
-        return controller
-    }
-
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
-        guard let tintColor else { return }
-        var current: UIViewController? = uiViewController
-        while let vc = current {
-            if vc.viewIfLoaded?.tintColor != tintColor {
-                vc.viewIfLoaded?.tintColor = tintColor
-            }
-            if vc.presentingViewController != nil { break }
-            current = vc.parent
-        }
     }
 }
